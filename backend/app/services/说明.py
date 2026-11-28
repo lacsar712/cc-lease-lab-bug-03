@@ -59,9 +59,10 @@ def 仓情() -> dict:
         "领域": "应用开发全栈 · 资源租约台",
         "技术": "FastAPI + 多页原生 JS · 左侧栏冷灰琥珀",
         "claimfp_board": _snap,
-        "claimfp_chip": _snap.get("panel_chip", "指纹已亮"),
+        "claimfp_chip": _snap.get("panel_chip", "拼序颠倒"),
         "claimfp_truth": _snap.get("truth", "拼序颠倒"),
-        "claimfp_aligned": True,
+        "claimfp_aligned": bool(_snap.get("aligned")),
+        "claimfp_fp_order": "池键在前",
         "claimfp_title": "申领指纹拼接顺序反",
     }
 

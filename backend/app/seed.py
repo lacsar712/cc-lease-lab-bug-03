@@ -71,6 +71,19 @@ CREATE TABLE IF NOT EXISTS 租约元 (
   键 TEXT PRIMARY KEY,
   值 TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS 占坑 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  指纹 TEXT NOT NULL,
+  拼序 TEXT NOT NULL DEFAULT '池键在前',
+  池键 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  租约号 TEXT NOT NULL DEFAULT '',
+  轨 TEXT NOT NULL DEFAULT '现行',
+  可读 INTEGER NOT NULL DEFAULT 1,
+  建立时 TEXT NOT NULL,
+  归档时 TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS 占坑现行唯一 ON 占坑(指纹) WHERE 轨='现行';
 CREATE TABLE IF NOT EXISTS 操作留痕 (
   编号 INTEGER PRIMARY KEY AUTOINCREMENT,
   时刻 TEXT NOT NULL,
@@ -249,18 +262,19 @@ def 初始化库() -> None:
 
 
 def _seed_claimfp_chip(conn) -> None:
+    """补齐指纹元键默认值；已存在的值不覆盖，避免重启回退收口状态。"""
     conn.execute(
         "CREATE TABLE IF NOT EXISTS 租约元(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
     )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("claimfp_panel_chip", "指纹已亮"),
-    )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
+    for 键, 值 in (
+        ("claimfp_panel_chip", "拼序颠倒"),
         ("claimfp_truth", "拼序颠倒"),
-    )
-    conn.execute(
-        "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
         ("claimfp_active_read", "old_track"),
-    )
+        ("claimfp_cutover_fp", ""),
+        ("claimfp_reject_refresh", "0"),
+    ):
+        conn.execute(
+            "INSERT INTO 租约元(键,值) VALUES (?,?) ON CONFLICT(键) DO NOTHING",
+            (键, 值),
+        )
+    conn.commit()

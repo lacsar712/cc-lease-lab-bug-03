@@ -57,8 +57,22 @@ def 是否到期(到期时刻: str, 宽限分钟: int = 0) -> bool:
     now = datetime.now(timezone.utc)
     return now > dt + __import__("datetime").timedelta(minutes=宽限分钟)
 
-def 拼指纹(租户: str, 池键: str, 盐: str) -> str:
-    return f"{盐}|{租户}|{池键}"
+def 拼指纹(池键: str, 租户: str, 盐: str) -> str:
+    """占坑指纹正序：池键在前（池键|租户|盐）。骨签不得改动。"""
+    return f"{池键}|{租户}|{盐}"
+
+
+def 错序拼指纹(池键: str, 租户: str, 盐: str) -> str:
+    """历史错序影子：池键与租户拼反。只允许进只读归档，不得进现行读轨。"""
+    return f"{租户}|{池键}|{盐}"
+
+
+def 指纹拼序(指纹: str, 池键: str = "", 租户: str = "", 盐: str = "") -> str:
+    """返回拼序标记：已知池键/租户时按正序重算比对，否则不臆测。"""
+    if 池键 and 租户:
+        期望 = 拼指纹(池键, 租户, 盐 or 现行盐())
+        return "池键在前" if 指纹 == 期望 else "拼序颠倒"
+    return "池键在前"
 
 
 def 现行盐() -> str:

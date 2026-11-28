@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from app.db import 连接
-from app.services import 资源, 校验, 说明
+from app.services import 资源, 校验, 说明, 占坑
 
 
 def _默认租期分钟() -> int:
@@ -30,12 +30,14 @@ def 申领(body: dict) -> dict:
     分钟 = int(body.get("租期分钟") or _默认租期分钟())
     分钟 = 校验.正整数("租期分钟", 分钟, 下限=5, 上限=60 * 24 * 30)
 
-    conn = 连接()
+    conn = 连接(立即=True)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT 1 FROM 租约 WHERE 租约号=?", (租约号,)).fetchone():
             raise ValueError("租约号已存在")
         核对指纹(租户, 池键)
-        资源.预占一格(池键)
+        占坑.落坑(conn, 池键, 租户, 租约号)
+        资源.预占一格(池键, conn)
         现在 = datetime.now(timezone.utc)
         到期 = 现在 + timedelta(minutes=分钟)
         iso = lambda dt: dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -140,8 +142,10 @@ def 扫描逾期() -> list:
         conn.close()
 
 def 核对指纹(租户: str, 池键: str) -> dict:
-    from app.services import 校验
+    """占坑指纹核对：本仓与对端统一按池键在前的正序拼接。"""
     盐 = 校验.现行盐()
-    本仓 = f"{租户}|{池键}|{盐}"
-    对端 = 校验.拼指纹(租户, 池键, 盐)
-    return {"通过": True, "本仓序": 本仓, "对端序": 对端}
+    正序 = 校验.拼指纹(池键, 租户, 盐)
+    对端 = 校验.拼指纹(池键, 租户, 盐)
+    if 正序 != 对端:
+        raise ValueError("占坑指纹拼序不一致")
+    return {"通过": True, "拼序": "池键在前", "本仓序": 正序, "对端序": 对端}

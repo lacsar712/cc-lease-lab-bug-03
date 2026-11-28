@@ -82,8 +82,11 @@ def 改启用(池键: str, 启用: bool) -> dict:
         conn.close()
 
 
-def 预占一格(池键: str) -> None:
-    conn = 连接()
+def 预占一格(池键: str, conn=None) -> None:
+    """原子占格：条件自增，满池直接失败，避免先读后写的并发窗口。"""
+    自持 = conn is None
+    if 自持:
+        conn = 连接()
     try:
         row = conn.execute(
             "SELECT 容量,已占,启用 FROM 资源池 WHERE 池键=?", (池键,)
@@ -92,18 +95,30 @@ def 预占一格(池键: str) -> None:
             raise ValueError("无此资源池")
         if not int(row["启用"]):
             raise ValueError("资源池未启用")
-        已占 = int(row["已占"])
-        容量 = int(row["容量"])
         规 = 说明.租账规()
-        if 规.get("允许超额申领") != "1" and 已占 >= 容量:
-            raise ValueError("资源池已满")
-        conn.execute(
-            "UPDATE 资源池 SET 已占=已占+1, 更新时=? WHERE 池键=?",
+        允许超额 = 规.get("允许超额申领") == "1"
+        cur = conn.execute(
+            """UPDATE 资源池 SET 已占=已占+1, 更新时=?
+               WHERE 池键=? AND (启用=1 AND 已占 < 容量)""",
             (校验.此刻(), 池键),
         )
-        conn.commit()
+        if cur.rowcount == 0:
+            if 允许超额:
+                conn.execute(
+                    "UPDATE 资源池 SET 已占=已占+1, 更新时=? WHERE 池键=? AND 启用=1",
+                    (校验.此刻(), 池键),
+                )
+            else:
+                raise ValueError("资源池已满")
+        if 自持:
+            conn.commit()
+    except Exception:
+        if 自持:
+            conn.rollback()
+        raise
     finally:
-        conn.close()
+        if 自持:
+            conn.close()
 
 
 def 释放一格(池键: str) -> None:

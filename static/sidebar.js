@@ -28,3 +28,6 @@
       });
   }
 })();
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.租约台 && 租约台.刷新指纹芯片) 租约台.刷新指纹芯片();
+});

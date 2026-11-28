@@ -10,6 +10,19 @@ async function 填池下拉(sel) {
   }
 }
 
+async function 刷新拼序提示() {
+  const box = document.getElementById('指纹拼序');
+  if (!box) return;
+  try {
+    const s = await 租约台.getJSON('/api/claimfp/看板');
+    box.textContent = '占坑指纹拼序：' + (s.fp_order || '池键在前') +
+      '（正序 ' + s.align_fp + '）';
+    box.dataset.fpOrder = s.fp_order || '';
+  } catch (e) {
+    box.textContent = '占坑指纹拼序：读取失败';
+  }
+}
+
 async function 刷新租约() {
   const st = document.getElementById('状态筛').value;
   const url = st ? '/api/租约?状态=' + encodeURIComponent(st) : '/api/租约';
@@ -58,4 +71,5 @@ document.getElementById('刷新钮').onclick = () => 刷新租约();
 document.getElementById('状态筛').onchange = () => 刷新租约();
 
 填池下拉(document.getElementById('申领池'));
+刷新拼序提示();
 刷新租约();

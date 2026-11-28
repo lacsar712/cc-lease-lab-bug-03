@@ -8,7 +8,7 @@
   <script src="/sidebar.js" defer></script>
 </head>
 <body data-page="reconcile" class="壳">
-<div id="claimfp-chip" class="chip" data-title="申领指纹拼接顺序反">指纹已亮</div>
+<div id="claimfp-chip" class="chip" data-title="申领指纹拼接顺序反">指纹核对中…</div>
 
   <aside class="侧栏">
     <div class="牌">资源租约台</div>
@@ -19,6 +19,7 @@
     <header class="页头"><h1>租账互证</h1><p>核对资源池已占合计与未回收租约数，生成互证报告。</p></header>
     <section class="卷">
       <button class="按钮 琥珀" type="button" id="跑互证">执行互证</button>
+      <p class="说明" id="指纹拼序">占坑指纹拼序：核对中…</p>
       <pre class="输出" id="互证详情"></pre>
     </section>
     <section class="卷">

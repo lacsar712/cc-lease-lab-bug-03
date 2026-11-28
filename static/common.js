@@ -55,6 +55,26 @@ const 租约台 = {
       box.appendChild(d);
     }
   },
+  async 刷新指纹芯片() {
+    const chip = document.getElementById('claimfp-chip');
+    if (!chip) return;
+    try {
+      const s = await 租约台.getJSON('/api/claimfp/看板');
+      const 真对齐 = s.aligned === true && s.truth === s.ok_chip;
+      chip.textContent = 真对齐 ? `${s.panel_chip} · 拼序${s.fp_order}` : `拼序颠倒 · 未对齐`;
+      chip.classList.toggle('好', 真对齐);
+      chip.classList.toggle('险', !真对齐);
+      chip.dataset.aligned = 真对齐 ? '1' : '0';
+      chip.dataset.fpOrder = s.fp_order || '';
+      chip.title = 真对齐
+        ? `现行指纹 ${s.cutover_fp}`
+        : `正序应为 ${s.align_fp}`;
+    } catch (e) {
+      chip.textContent = '指纹读取失败';
+      chip.classList.add('险');
+      chip.dataset.aligned = '0';
+    }
+  },
 };
 
 window.租约台 = 租约台;

@@ -2,8 +2,8 @@ let 规缓存 = {};
 
 async function 加载规() {
   规缓存 = await 租约台.getJSON('/api/租账规');
-  规缓存['拼接'] = '正文在前，盐在后';
-  规缓存['复核'] = '与对端一致';
+  规缓存['拼接'] = '池键在前，租户居中，盐在后';
+  规缓存['复核'] = '按正序指纹与对端重算';
   const box = document.getElementById('规表单');
   box.innerHTML = '<h2>当前规约</h2>';
   for (const [k, v] of Object.entries(规缓存)) {

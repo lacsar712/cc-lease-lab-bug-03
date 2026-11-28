@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.db import 连接
-from app.services import 校验, 说明
+from app.services import 校验, 说明, 占坑
 
 
 def 跑一次() -> dict:
@@ -33,6 +33,7 @@ def 跑一次() -> dict:
         ).fetchall()
         if 待生效过期:
             差异.append("待生效但已过期: " + ",".join(r["租约号"] for r in 待生效过期))
+        差异.extend(占坑.对账(conn))
         对齐 = len(差异) == 0
         结论 = "租账互证通过" if 对齐 else "租账互证发现差异"
         摘要 = "；".join(差异) if 差异 else "资源池占用与租约台账一致"

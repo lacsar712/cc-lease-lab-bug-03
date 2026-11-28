@@ -7,9 +7,11 @@ from pathlib import Path
 库路径 = 数据目录 / "租约台.db"
 
 
-def 连接() -> sqlite3.Connection:
+def 连接(立即: bool = False) -> sqlite3.Connection:
     数据目录.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(库路径, check_same_thread=False)
+    conn = sqlite3.connect(库路径, check_same_thread=False, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    if 立即:
+        conn.isolation_level = None
     return conn
